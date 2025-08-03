@@ -1,0 +1,9 @@
+{
+    "buildProject": true,
+    "clearOutputDirectory": true,
+    "exportTypesAsInterfacesByDefault": true,
+    "generateConstEnums": true,
+    "outputPath": "../frontend/src/generated",
+    "singleQuotes": true,
+    "useImportType": true
+}

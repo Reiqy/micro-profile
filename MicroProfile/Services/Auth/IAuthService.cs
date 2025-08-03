@@ -4,11 +4,13 @@ using MicroProfile.Models.Auth;
 
 public interface IAuthService
 {
-    public Task<RegisterResult> RegisterAsync(UserLoginDto userDto, CancellationToken ct);
+    public Task<RegisterResult> RegisterAsync(UserRegisterCommand command, CancellationToken ct);
 
-    public Task<LoginResult> LoginAsync(HttpContext httpContext, UserLoginDto userDto, CancellationToken ct);
+    public Task<AuthResult> LoginAsync(UserLoginCommand command, CancellationToken ct);
 
-    public Task<LoginResult> RefreshTokenAsync(HttpContext httpContext, UserRefreshDto userRefreshDto, CancellationToken ct);
+    public Task<AuthResult> RefreshTokenAsync(UserRefreshCommand command, CancellationToken ct);
     
-    public Task LogoutAsync(HttpContext httpContext, UserLogoutDto logoutDto, CancellationToken ct);
+    public Task LogoutAsync(UserLogoutCommand command, CancellationToken ct);
+
+    public int? GetCurrentUserId();
 }

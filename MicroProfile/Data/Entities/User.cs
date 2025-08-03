@@ -10,5 +10,5 @@ public class User
 
     public string? RefreshToken { get; set; }
 
-    public DateTimeOffset? RefreshTokenExpiration { get; set; }
+    public DateTimeOffset? RefreshTokenExpiresAt { get; set; }
 }

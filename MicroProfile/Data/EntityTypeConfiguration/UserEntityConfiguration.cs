@@ -14,7 +14,7 @@ public class UserEntityConfiguration : IEntityTypeConfiguration<User>
         builder.Property(e => e.Username).HasMaxLength(128).IsRequired();
         builder.Property(e => e.HashedPassword).HasMaxLength(256).IsRequired();
         builder.Property(e => e.RefreshToken).HasMaxLength(256);
-        builder.Property(e => e.RefreshTokenExpiration);
+        builder.Property(e => e.RefreshTokenExpiresAt);
 
         builder.HasKey(e => e.Id);
 

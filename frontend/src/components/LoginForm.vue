@@ -29,11 +29,16 @@ import BaseInput from './base/BaseInput.vue';
 import BaseForm from './base/BaseForm.vue';
 import BaseSubmitButton from './base/BaseSubmitButton.vue';
 
+const props = defineProps<{
+    onLogin: () => void,
+}>();
+
 const handleLogin = async (fields: Record<string, string>, setFormError: (msg: string) => void) => {
     try {
         const loginResponse = await login({ username: fields.username, password: fields.password });
         localStorage.setItem('username', fields.username);
         localStorage.setItem('jwt', loginResponse.accessToken);
+        props.onLogin();
     } catch (e) {
         setFormError('Login failed.');
     }

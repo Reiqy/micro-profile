@@ -5,5 +5,5 @@ using System.Threading.Tasks;
 
 public interface IUserService
 {
-    Task<UserInfoDto?> GetUserInfoAsync(string username, CancellationToken ct);
+    Task<UserDetails?> GetUserInfoAsync(int userId, CancellationToken ct);
 }

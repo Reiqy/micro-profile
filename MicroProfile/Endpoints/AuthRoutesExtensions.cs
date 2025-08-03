@@ -1,82 +1,107 @@
 ﻿namespace MicroProfile.Endpoints;
 
 using MicroProfile.Models.Auth;
+using MicroProfile.Models.User;
 using MicroProfile.Services.Auth;
 using MicroProfile.Services.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
+using TypeGen.Core.TypeAnnotations;
 
 public static class AuthRoutesExtensions
 {
     public static RouteGroupBuilder MapAuthRoutes(this RouteGroupBuilder group)
     {
-        group.MapPost("/auth/register", Register);
-        group.MapPost("/auth/login", Login);
-        group.MapPost("/auth/refresh", Refresh);
-        group.MapPost("/auth/logout", Logout);
-        group.MapGet("/auth/me", Me);
+        group.MapPost("/auth/register", RegisterAsync);
+        group.MapPost("/auth/login", LoginAsync);
+        group.MapPost("/auth/refresh", RefreshAsync);
+        group.MapPost("/auth/logout", LogoutAsync);
+        group.MapGet("/auth/me", MeAsync);
 
         return group;
     }
 
-    public static async Task<IResult> Register(
+    private static async Task<IResult> RegisterAsync(
         [FromServices] IAuthService authService,
-        [FromBody] UserLoginDto loginDto,
+        [FromBody] RegisterRequestDto registerRequestDto,
         CancellationToken ct)
     {
-        var result = await authService.RegisterAsync(loginDto, ct);
+        var result = await authService.RegisterAsync(
+            new UserRegisterCommand(registerRequestDto.Username, registerRequestDto.Password), ct);
         return result.IsSuccess ? Results.Created() : Results.BadRequest();
     }
 
-    public static async Task<IResult> Login(
+    private static async Task<IResult> LoginAsync(
         [FromServices] IAuthService authService,
-        [FromBody] UserLoginDto loginDto,
-        HttpContext httpContext,
+        [FromBody] LoginRequestDto loginRequestDto,
         CancellationToken ct)
     {
-        var result = await authService.LoginAsync(httpContext, loginDto, ct);
+        var result = await authService.LoginAsync(
+            new UserLoginCommand(loginRequestDto.Username, loginRequestDto.Password), ct);
         return result switch
         {
-            SuccessfulLoginResult successfulLoginResult => Results.Ok(successfulLoginResult),
+            SuccessfulAuthResult successfulLoginResult => Results.Ok(new TokenResponseDto(successfulLoginResult.AccessToken)),
             _ => Results.Unauthorized(),
         };
     }
 
-    public static async Task<IResult> Refresh(
+    private static async Task<IResult> RefreshAsync(
         [FromServices] IAuthService authService,
-        [FromBody] UserRefreshDto refreshDto,
-        HttpContext httpContext,
+        [FromBody] RefreshRequestDto refreshRequestDto,
         CancellationToken ct)
     {
-        var result = await authService.RefreshTokenAsync(httpContext, refreshDto, ct);
+        var result = await authService.RefreshTokenAsync(
+            new UserRefreshCommand(refreshRequestDto.Username), ct);
         return result switch
         {
-            SuccessfulLoginResult successfulLoginResult => Results.Ok(successfulLoginResult),
+            SuccessfulAuthResult successfulLoginResult => Results.Ok(new TokenResponseDto(successfulLoginResult.AccessToken)),
             _ => Results.Unauthorized(),
         };
     }
 
     [Authorize]
-    public static async Task<IResult> Logout(
+    private static async Task<IResult> LogoutAsync(
         [FromServices] IAuthService authService,
-        [FromBody] UserLogoutDto logoutDto,
-        HttpContext httpContext,
+        [FromBody] LogoutRequestDto logoutRequestDto,
         CancellationToken ct)
     {
-        await authService.LogoutAsync(httpContext, logoutDto, ct);
+        await authService.LogoutAsync(
+            new UserLogoutCommand(logoutRequestDto.Username), ct);
         return Results.Ok();
     }
 
     [Authorize]
-    public static async Task<IResult> Me(
+    private static async Task<IResult> MeAsync(
+        [FromServices] IAuthService authService,
         [FromServices] IUserService userService,
-        ClaimsPrincipal user,
         CancellationToken ct)
     {
-        var username = user.Identity?.Name ?? throw new InvalidOperationException();
-        var userInfo = await userService.GetUserInfoAsync(username, ct);
-        return userInfo is null ? Results.NotFound() : Results.Ok(userInfo);
+        var userId = authService.GetCurrentUserId();
+        if (userId is null)
+        {
+            return Results.Unauthorized();
+        }
+
+        var userInfo = await userService.GetUserInfoAsync(userId.Value, ct);
+        return userInfo is null ? Results.NotFound() : Results.Ok(new MeResponseDto(userInfo));
     }
+
+    [ExportTsInterface]
+    private record RegisterRequestDto(string Username, string Password);
+
+    [ExportTsInterface]
+    private record LoginRequestDto(string Username, string Password);
+
+    [ExportTsInterface]
+    private record RefreshRequestDto(string Username);
+
+    [ExportTsInterface]
+    private record LogoutRequestDto(string Username);
+
+    [ExportTsInterface]
+    private record MeResponseDto(UserDetails UserInfo);
+
+    [ExportTsInterface]
+    private record TokenResponseDto(string AccessToken);
 }
  

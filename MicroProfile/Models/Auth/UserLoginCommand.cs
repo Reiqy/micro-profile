@@ -1,5 +1,5 @@
 ﻿namespace MicroProfile.Models.Auth;
 
-public record UserLoginDto(
+public record UserLoginCommand(
     string Username,
     string Password);

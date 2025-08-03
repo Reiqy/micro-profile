@@ -3,6 +3,7 @@ using MicroProfile.Data.Entities;
 using MicroProfile.Endpoints;
 using MicroProfile.Models.Configuration;
 using MicroProfile.Services.Auth;
+using MicroProfile.Services.Profiles;
 using MicroProfile.Services.Users;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -37,9 +38,11 @@ internal class Program
                 options.UseNpgsql(connectionString);
             });
 
+        builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<PasswordHasher<User>>();
         builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IUserService, UserService>();
+        builder.Services.AddScoped<IProfileService, ProfileService>();
 
         var jwtOptions = jwtOptionsSection
             .Get<JwtOptions>() ?? throw new InvalidOperationException();

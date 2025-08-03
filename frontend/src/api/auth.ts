@@ -1,31 +1,15 @@
+import type { LoginRequestDto } from "../generated/login-request-dto";
+import type { LogoutRequestDto } from "../generated/logout-request-dto";
+import type { MeResponseDto } from "../generated/me-response-dto";
+import type { RefreshRequestDto } from "../generated/refresh-request-dto";
+import type { TokenResponseDto } from "../generated/token-response-dto";
 import { authFetch } from "../utils/http";
 
-export interface LoginResponse {
-    accessToken: string;
-}
-
-export interface UserLoginDto {
-    username: string;
-    password: string;
-}
-
-export interface UserRefreshDto {
-    username: string;
-}
-
-export interface UserLogoutDto {
-    username: string;
-}
-
-export interface UserInfoDto {
-    username: string;
-}
-
-export async function login(user: UserLoginDto): Promise<LoginResponse> {
+export async function login(loginRequest: LoginRequestDto): Promise<TokenResponseDto> {
     const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(user),
+        body: JSON.stringify(loginRequest),
     });
 
     if (!response.ok) {
@@ -35,7 +19,7 @@ export async function login(user: UserLoginDto): Promise<LoginResponse> {
     return response.json();
 }
 
-export async function refreshToken(refresh: UserRefreshDto) : Promise<LoginResponse> {
+export async function refreshToken(refresh: RefreshRequestDto) : Promise<TokenResponseDto> {
     const response = await fetch('/api/auth/refresh', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -49,7 +33,7 @@ export async function refreshToken(refresh: UserRefreshDto) : Promise<LoginRespo
     return response.json();
 }
 
-export async function logout(user: UserLogoutDto): Promise<LoginResponse> {
+export async function logout(user: LogoutRequestDto): Promise<void> {
     const response = await authFetch('/api/auth/logout', {
         method: 'POST',
         body: JSON.stringify(user),
@@ -58,11 +42,9 @@ export async function logout(user: UserLogoutDto): Promise<LoginResponse> {
     if (!response.ok) {
         throw new Error('Logout failed.');
     }
-
-    return response.json();
 }
 
-export async function me(): Promise<UserInfoDto> {
+export async function me(): Promise<MeResponseDto> {
     const response = await authFetch('/api/auth/me', {
         method: 'GET',
     });

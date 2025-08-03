@@ -17,11 +17,12 @@ using System.Threading.Tasks;
 public class AuthService(
     AppDbContext _dbContext,
     TimeProvider _timeProvider,
+    IHttpContextAccessor _httpContextAccessor,
     PasswordHasher<User> _passwordHasher,
     IOptions<JwtOptions> _jwtOptions)
     : IAuthService
 {
-    public async Task<RegisterResult> RegisterAsync(UserLoginDto userLoginDto, CancellationToken ct)
+    public async Task<RegisterResult> RegisterAsync(UserRegisterCommand command, CancellationToken ct)
     {
         if (await _dbContext.Set<User>().AnyAsync(ct))
         {
@@ -30,10 +31,10 @@ public class AuthService(
 
         var user = new User()
         {
-            Username = userLoginDto.Username,
+            Username = command.Username,
         };
 
-        user.HashedPassword = _passwordHasher.HashPassword(user, userLoginDto.Password);
+        user.HashedPassword = _passwordHasher.HashPassword(user, command.Password);
 
         await _dbContext.AddAsync(user, ct);
         await _dbContext.SaveChangesAsync(ct);
@@ -41,25 +42,31 @@ public class AuthService(
 
     }
 
-    public async Task<LoginResult> LoginAsync(HttpContext httpContext, UserLoginDto userLoginDto, CancellationToken ct)
+    public async Task<AuthResult> LoginAsync(UserLoginCommand command, CancellationToken ct)
     {
-        var user = await _dbContext.Set<User>().FirstOrDefaultAsync(u => u.Username == userLoginDto.Username, ct);
-        if (user is null)
+        var httpContext = _httpContextAccessor.HttpContext;
+        if (httpContext is null)
         {
-            return new FailedLoginResult();
+            return new FailedAuthResult();
         }
 
-        var result = _passwordHasher.VerifyHashedPassword(user, user.HashedPassword, userLoginDto.Password);
+        var user = await _dbContext.Set<User>().FirstOrDefaultAsync(u => u.Username == command.Username, ct);
+        if (user is null)
+        {
+            return new FailedAuthResult();
+        }
+
+        var result = _passwordHasher.VerifyHashedPassword(user, user.HashedPassword, command.Password);
         if (result != PasswordVerificationResult.Success)
         {
-            return new FailedLoginResult();
+            return new FailedAuthResult();
         }
 
         var accessToken = this.GenerateAccessToken(user);
         var refreshToken = GenerateRefreshToken();
 
         user.RefreshToken = refreshToken;
-        user.RefreshTokenExpiration = _timeProvider.GetUtcNow().Add(_jwtOptions.Value.RefreshTokenExpiration);
+        user.RefreshTokenExpiresAt = _timeProvider.GetUtcNow().Add(_jwtOptions.Value.RefreshTokenExpiration);
 
         await _dbContext.SaveChangesAsync(ct);
 
@@ -68,47 +75,59 @@ public class AuthService(
             HttpOnly = true,
             Secure = true,
             SameSite = SameSiteMode.Strict,
-            Expires = user.RefreshTokenExpiration,
+            Expires = user.RefreshTokenExpiresAt,
         });
 
-        return new SuccessfulLoginResult(accessToken);
+        return new SuccessfulAuthResult(accessToken);
     }
 
-    public async Task LogoutAsync(HttpContext httpContext, UserLogoutDto logoutDto, CancellationToken ct)
+    public async Task LogoutAsync(UserLogoutCommand command, CancellationToken ct)
     {
+        var httpContext = _httpContextAccessor.HttpContext;
+        if (httpContext is null)
+        {
+            return;
+        }
+
         if (httpContext.Request.Cookies.TryGetValue("refreshToken", out var refreshToken))
         {
             httpContext.Response.Cookies.Delete("refreshToken");
         }
 
         var user = await _dbContext.Set<User>()
-            .FirstOrDefaultAsync(u => u.Username == logoutDto.Username, ct);
+            .FirstOrDefaultAsync(u => u.Username == command.Username, ct);
         if (user is null)
         {
             return;
         }
 
         user.RefreshToken = null;
-        user.RefreshTokenExpiration = null;
+        user.RefreshTokenExpiresAt = null;
 
         await _dbContext.SaveChangesAsync(ct);
     }
 
-    public async Task<LoginResult> RefreshTokenAsync(HttpContext httpContext, UserRefreshDto userRefreshDto, CancellationToken ct)
+    public async Task<AuthResult> RefreshTokenAsync(UserRefreshCommand command, CancellationToken ct)
     {
+        var httpContext = _httpContextAccessor.HttpContext;
+        if (httpContext is null)
+        {
+            return new FailedAuthResult();
+        }
+
         if (!httpContext.Request.Cookies.TryGetValue("refreshToken", out var refreshToken))
         {
-            return new FailedLoginResult();
+            return new FailedAuthResult();
         }
 
         var currentTime = _timeProvider.GetUtcNow();
         var user = await _dbContext.Set<User>()
-            .FirstOrDefaultAsync(u => u.Username == userRefreshDto.Username
+            .FirstOrDefaultAsync(u => u.Username == command.Username
                 && u.RefreshToken == refreshToken
-                && u.RefreshTokenExpiration > currentTime, ct);
+                && u.RefreshTokenExpiresAt > currentTime, ct);
         if (user is null)
         {
-            return new FailedLoginResult();
+            return new FailedAuthResult();
         }
 
         var accessToken = this.GenerateAccessToken(user);
@@ -118,10 +137,33 @@ public class AuthService(
             HttpOnly = true,
             Secure = true,
             SameSite = SameSiteMode.Strict,
-            Expires = user.RefreshTokenExpiration,
+            Expires = user.RefreshTokenExpiresAt,
         });
 
-        return new SuccessfulLoginResult(accessToken);
+        return new SuccessfulAuthResult(accessToken);
+    }
+
+    public int? GetCurrentUserId()
+    {
+        var httpContext = _httpContextAccessor.HttpContext;
+        if (httpContext is null)
+        {
+            return null;
+        }
+
+        var user = httpContext.User;
+        if (user?.Identity?.IsAuthenticated != true)
+        {
+            return null;
+        }
+
+        var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim is null)
+        {
+            return null;
+        }
+
+        return int.TryParse(userIdClaim.Value, out var id) ? id : null;
     }
 
     private string GenerateAccessToken(User user)
