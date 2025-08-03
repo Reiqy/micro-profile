@@ -32,7 +32,9 @@ internal class Program
         builder.Services.AddDbContext<AppDbContext>(
             options =>
             {
-                options.UseSqlite("Data Source=app.db");
+                var connectionString = builder.Configuration.GetConnectionString("Default")?
+                    .Replace("${DB_PASSWORD}", Environment.GetEnvironmentVariable("DB_PASSWORD")) ?? throw new InvalidOperationException();
+                options.UseNpgsql(connectionString);
             });
 
         builder.Services.AddScoped<PasswordHasher<User>>();
