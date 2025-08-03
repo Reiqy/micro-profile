@@ -1,0 +1,18 @@
+# Global
+.vs/
+.vscode/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/npm-debug.log*
+
+# Backend
+bin/
+obj/
+
+*.csproj.user
+
+*.db
+*.db-shm
+*.db-wal
