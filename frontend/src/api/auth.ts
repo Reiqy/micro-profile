@@ -2,6 +2,7 @@ import type { LoginRequestDto } from "../generated/login-request-dto";
 import type { LogoutRequestDto } from "../generated/logout-request-dto";
 import type { MeResponseDto } from "../generated/me-response-dto";
 import type { RefreshRequestDto } from "../generated/refresh-request-dto";
+import type { RegisterRequestDto } from "../generated/register-request-dto";
 import type { TokenResponseDto } from "../generated/token-response-dto";
 import { authFetch } from "../utils/http";
 
@@ -19,11 +20,11 @@ export async function login(loginRequest: LoginRequestDto): Promise<TokenRespons
     return response.json();
 }
 
-export async function refreshToken(refresh: RefreshRequestDto) : Promise<TokenResponseDto> {
+export async function refreshToken(refreshRequest: RefreshRequestDto) : Promise<TokenResponseDto> {
     const response = await fetch('/api/auth/refresh', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(refresh),
+        body: JSON.stringify(refreshRequest),
     });
 
     if (!response.ok) {
@@ -33,10 +34,22 @@ export async function refreshToken(refresh: RefreshRequestDto) : Promise<TokenRe
     return response.json();
 }
 
-export async function logout(user: LogoutRequestDto): Promise<void> {
+export async function register(registerRequest: RegisterRequestDto) : Promise<void> {
+    const response = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(registerRequest)
+    });
+
+    if (!response.ok) {
+        throw new Error('Register failed.');
+    }
+}
+
+export async function logout(logoutRequest: LogoutRequestDto): Promise<void> {
     const response = await authFetch('/api/auth/logout', {
         method: 'POST',
-        body: JSON.stringify(user),
+        body: JSON.stringify(logoutRequest),
     });
 
     if (!response.ok) {

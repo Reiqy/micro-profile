@@ -51,38 +51,4 @@ const formSchema = (fields: Record<string, string>) => {
   };
 }
 
-// async function handleLogout() {
-//     try {
-//         const storedUsername = localStorage.getItem('username');
-//         if (!storedUsername) {
-//             return;
-//         }
-
-//         await logout({ username: storedUsername });
-//     } finally {
-//         localStorage.removeItem('jwt');
-//         localStorage.removeItem('username');
-
-//         username.value = '';
-//         loggedIn.value = false;
-//     }
-// }
-
-// onMounted(async () => {
-//     const accessToken = localStorage.getItem('jwt');
-
-//     if (!accessToken) {
-//         return;
-//     }
-
-//     try {
-//         const meResponse = await me();
-//         username.value = meResponse.username;
-//         loggedIn.value = true;
-//     } catch {
-//         localStorage.removeItem('jwt');
-//         localStorage.removeItem('username');
-//     }
-// });
-
 </script>

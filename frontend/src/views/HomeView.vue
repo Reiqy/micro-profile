@@ -27,7 +27,8 @@ onMounted(async () => {
         username.value = response.userInfo.username;
     } catch {
         localStorage.removeItem('jwt');
-        router.push('/login');
+        localStorage.removeItem('username')
+        await router.push('/login');
     }
 });
 
@@ -37,7 +38,7 @@ const handleLogout = async () => {
     } finally {
         localStorage.removeItem('jwt');
         localStorage.removeItem('username');
-        router.push('/login');
+        await router.push('/login');
     }
 };
 </script>
